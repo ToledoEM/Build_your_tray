@@ -22,7 +22,7 @@ render_variant variant1 \
   -D "col_r1=2"    -D "col_r2=1"     -D "col_r3=3" \
   -D "col_wave1=0" -D "col_wave2=0"  -D "col_wave3=1" \
   -D 'wave_orient="width"' -D "wave_amp=3.0" -D "wave_period=14" -D "wave_z_offset=0" \
-  -D "rib_width=3"     -D "rib_depth=1.5" -D "rib_gap=2"   -D "rib_angle=0"  -D "rib_taper=1.0" \
+  -D "rib_width=3"     -D "rib_depth=1.5" -D "rib_gap=2"-D "rib_taper=1.0" \
   -D "hatch_width=0.8" -D "hatch_depth=0.5" -D "hatch_gap=3.5"
 
 render_variant variant2 \
@@ -33,7 +33,7 @@ render_variant variant2 \
   -D "col_r1=1"     -D "col_r2=2" -D "col_r3=1"     -D "col_r4=2" \
   -D "col_wave1=0"  -D "col_wave2=0" -D "col_wave3=0" -D "col_wave4=0" \
   -D 'wave_orient="width"' -D "wave_amp=3.0" -D "wave_period=14" -D "wave_z_offset=0" \
-  -D "rib_width=2.5"   -D "rib_depth=1.2" -D "rib_gap=1.5" -D "rib_angle=5"  -D "rib_taper=0.8" \
+  -D "rib_width=2.5"   -D "rib_depth=1.2" -D "rib_gap=1.5"-D "rib_taper=0.8" \
   -D "hatch_width=0.7" -D "hatch_depth=0.4" -D "hatch_gap=4"
 
 render_variant variant3 \
@@ -44,7 +44,7 @@ render_variant variant3 \
   -D "col_r1=3" -D "col_r2=2"     -D "col_r3=1"     -D "col_r4=2"     -D "col_r5=3" \
   -D "col_wave1=0" -D "col_wave2=0" -D "col_wave3=1" -D "col_wave4=0" -D "col_wave5=0" \
   -D 'wave_orient="width"' -D "wave_amp=3.0" -D "wave_period=14" -D "wave_z_offset=0" \
-  -D "rib_width=4"     -D "rib_depth=2"   -D "rib_gap=1"   -D "rib_angle=0"  -D "rib_taper=1.0" \
+  -D "rib_width=4"     -D "rib_depth=2"   -D "rib_gap=1"-D "rib_taper=1.0" \
   -D "hatch_width=1"   -D "hatch_depth=0.6" -D "hatch_gap=3"
 
 render_variant variant4 \
@@ -55,7 +55,7 @@ render_variant variant4 \
   -D "col_r1=3"    -D "col_r2=2" \
   -D "col_wave1=0" -D "col_wave2=0" \
   -D 'wave_orient="width"' -D "wave_amp=3.0" -D "wave_period=14" -D "wave_z_offset=0" \
-  -D "rib_width=2"     -D "rib_depth=1"   -D "rib_gap=2"   -D "rib_angle=3"  -D "rib_taper=0.9" \
+  -D "rib_width=2"     -D "rib_depth=1"   -D "rib_gap=2"-D "rib_taper=0.9" \
   -D "hatch_width=0.6" -D "hatch_depth=0.4" -D "hatch_gap=4.5"
 
 render_variant variant5 \
@@ -66,7 +66,7 @@ render_variant variant5 \
   -D "col_r1=1"     -D "col_r2=4" -D "col_r3=2" \
   -D "col_wave1=1"  -D "col_wave2=0" -D "col_wave3=0" \
   -D 'wave_orient="width"' -D "wave_amp=3.0" -D "wave_period=14" -D "wave_z_offset=0" \
-  -D "rib_width=3.5"   -D "rib_depth=1.8" -D "rib_gap=1.2" -D "rib_angle=0"  -D "rib_taper=1.0" \
+  -D "rib_width=3.5"   -D "rib_depth=1.8" -D "rib_gap=1.2"-D "rib_taper=1.0" \
   -D "hatch_width=0.9" -D "hatch_depth=0.5" -D "hatch_gap=3.2"
 
 render_variant variant6 \
@@ -77,7 +77,7 @@ render_variant variant6 \
   -D "col_r1=2"    -D "col_r2=3"     -D "col_r3=1" \
   -D "col_wave1=0" -D "col_wave2=0"  -D "col_wave3=1" \
   -D 'wave_orient="width"' -D "wave_amp=4.0" -D "wave_period=14" -D "wave_z_offset=0" \
-  -D "rib_width=3"     -D "rib_depth=1.5" -D "rib_gap=1.5" -D "rib_angle=12" -D "rib_taper=0.75" \
+  -D "rib_width=3"     -D "rib_depth=1.5" -D "rib_gap=1.5"-D "rib_taper=0.75" \
   -D "hatch_width=0.8" -D "hatch_depth=0.5" -D "hatch_gap=3.5"
 
 render_variant variant7 \
@@ -88,7 +88,7 @@ render_variant variant7 \
   -D "col_r1=1" -D "col_r2=2"     -D "col_r3=3" -D "col_r4=1" \
   -D "col_wave1=0" -D "col_wave2=1" -D "col_wave3=0" -D "col_wave4=0" \
   -D 'wave_orient="width"' -D "wave_amp=5.0" -D "wave_period=16" -D "wave_z_offset=0" \
-  -D "rib_width=3.5"   -D "rib_depth=1.8" -D "rib_gap=1.2" -D "rib_angle=-8" -D "rib_taper=1.0" \
+  -D "rib_width=3.5"   -D "rib_depth=1.8" -D "rib_gap=1.2"-D "rib_taper=1.0" \
   -D "hatch_width=0.9" -D "hatch_depth=0.5" -D "hatch_gap=3.0"
 
 render_variant variant8 \
@@ -99,7 +99,7 @@ render_variant variant8 \
   -D "col_r1=2"     -D "col_r2=1" -D "col_r3=3" \
   -D "col_wave1=1"  -D "col_wave2=0" -D "col_wave3=0" \
   -D 'wave_orient="width"' -D "wave_amp=6.0" -D "wave_period=18" -D "wave_z_offset=0" \
-  -D "rib_width=2.5"   -D "rib_depth=1.2" -D "rib_gap=2.0" -D "rib_angle=4"  -D "rib_taper=0.30" \
+  -D "rib_width=2.5"   -D "rib_depth=1.2" -D "rib_gap=2.0"-D "rib_taper=0.30" \
   -D "hatch_width=0.7" -D "hatch_depth=0.4" -D "hatch_gap=4.0"
 
 render_variant variant9 \
@@ -110,7 +110,7 @@ render_variant variant9 \
   -D "col_r1=2"    -D "col_r2=2"    -D "col_r3=2" \
   -D "col_wave1=0" -D "col_wave2=0" -D "col_wave3=0" \
   -D 'wave_orient="width"' -D "wave_amp=3.0" -D "wave_period=14" -D "wave_z_offset=0" \
-  -D "rib_width=2"     -D "rib_depth=1.2" -D "rib_gap=1.0" -D "rib_angle=15" -D "rib_taper=0.50" \
+  -D "rib_width=2"     -D "rib_depth=1.2" -D "rib_gap=1.0"-D "rib_taper=0.50" \
   -D "hatch_width=0.6" -D "hatch_depth=0.4" -D "hatch_gap=4.5"
 
 render_variant variant10 \
@@ -121,7 +121,7 @@ render_variant variant10 \
   -D "col_r1=3" -D "col_r2=1"     -D "col_r3=2"     -D "col_r4=3" \
   -D "col_wave1=0" -D "col_wave2=1" -D "col_wave3=0" -D "col_wave4=0" \
   -D 'wave_orient="width"' -D "wave_amp=7.0" -D "wave_period=20" -D "wave_z_offset=0" \
-  -D "rib_width=5"     -D "rib_depth=2.5" -D "rib_gap=0.8" -D "rib_angle=-10" -D "rib_taper=1.0" \
+  -D "rib_width=5"     -D "rib_depth=2.5" -D "rib_gap=0.8"-D "rib_taper=1.0" \
   -D "hatch_width=1.0" -D "hatch_depth=0.6" -D "hatch_gap=2.8"
 
 echo "All variants rendered."

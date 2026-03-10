@@ -41,4 +41,10 @@ The design constrains parameters:
 - paramether that are continuous must be able to accept 2 decimal places 
 - ribs in outside wall fails when angle is applied (output/Screenshot 2026-03-10 at 13.31.58.png, check values used)
 - investigate why this error happends: "Compiling design (CSG Products normalization)... WARNING: Normalized tree is growing past 100000 elements. Aborting normalization. WARNING: CSG normalization resulted in an empty tree"
-- outside wall texture must have as paramether ratio of top and bottom size so it can be modelled as one (limit it to avoid 0 or total colapse into a flat surface 0.05 to 0.95). 
+- outside wall texture must have as paramether ratio of top and bottom size so it can be modelled as one (limit it to avoid 0 or total colapse into a flat surface 0.05 to 0.95).
+
+## FAILED FEATURE — rib_angle REMOVED
+
+`rib_angle` was attempted multiple times and failed every time. DO NOT implement it again.
+
+**Why it fails:** Ribs are placed on a curved perimeter (rounded corners). Each rib is a polyhedron placed tangentially via `rotate([0,0,normal_ang])`. A lean (shifting the top face outward) works fine on flat wall sections. On corners, the lean is applied in local Y (radially outward), which causes the top of the rib to protrude far beyond the wall surface — at 45° with 38mm wall height, the lean = 38mm, producing spike-like artifacts that stick way out from the corners. There is no simple fix: clipping the lean to `rib_depth` destroys the angle intent; skipping corner ribs leaves bare rounded corners; applying lean in world space instead of local space requires non-trivial coordinate transforms per rib. The feature was removed. `rib_taper` (top/bottom width ratio) is kept as the only rib shape parameter.

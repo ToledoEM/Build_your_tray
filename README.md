@@ -12,7 +12,6 @@ A parametric storage tray designed in OpenSCAD. Customize size, partitions, and 
 - Golden ratio column width support via `col_widths` array
 - Per-column sinusoidal corrugated surface — set `col_wave_col` to the 0-indexed column number, or `-1` for none
 - Vertical ribbed texture on external walls, continuous around all corners
-  - `rib_angle`: lean from vertical (degrees)
   - `rib_taper`: top-to-bottom width ratio (0.05–0.95)
 - Diagonal hatch texture on the outside bottom face (disable with `hatch_enable = false`)
 - All parameters accept 2 decimal places; no sliders required
@@ -40,7 +39,6 @@ A parametric storage tray designed in OpenSCAD. Customize size, partitions, and 
 | `rib_width` | 3.0 | External rib width in mm |
 | `rib_depth` | 1.5 | External rib protrusion in mm |
 | `rib_gap` | 1.5 | Gap between ribs in mm |
-| `rib_angle` | 0 | Rib lean from vertical in degrees |
 | `rib_taper` | 1.0 | Rib top/bottom width ratio |
 | `hatch_enable` | true | Enable bottom hatch texture |
 | `hatch_width` | 0.8 | Hatch groove width in mm |

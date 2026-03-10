@@ -48,7 +48,6 @@ fin_steps    = 32;    // points per sine cycle (resolution); reduce for faster p
 rib_width   = 3.00;  // width of each rib protrusion (mm, 2 decimals)
 rib_depth   = 1.50;  // how far ribs protrude from wall face (mm, 2 decimals)
 rib_gap     = 1.50;  // gap between ribs (mm, 2 decimals)
-rib_angle   = 0.00;  // lean angle from vertical in degrees (0 = straight; positive = lean outward at top)
 rib_taper   = 1.00;  // top-width / bottom-width ratio; clamped internally to [0.05, 0.95] when not 1.0
 
 // --- Bottom hatch texture (outside face of floor) ---
@@ -119,43 +118,34 @@ module outer_shell() {
 
 // ============================================================
 // EXTERNAL RIB TEXTURE — added to outside of walls, continuous at corners
-// rib_angle : lean from vertical (degrees); 0 = straight up
 // rib_taper : top-width / bottom-width ratio; 1 = uniform
 // ============================================================
 
-// Single rib as a linear_extrude trapezoid profile, leaning by rib_angle.
-// Profile lies in the XZ plane; extrude direction is Y.
+// Single rib as a tapered prism.
 // rib_w  = base width (X), rib_d = depth (Y protrusion), h = full height (Z).
-// The lean offset at the top = tan(rib_angle) * h (in Y depth direction).
 module single_rib(rib_w, rib_d, h) {
-    // Rib footprint: X in [0, rib_w], Y in [0, rib_d], Z in [0, h]
-    // rib_taper: top face narrows symmetrically; rib_angle: top face leans outward (+Y) at top
     // rib_taper clamped to [0.05, 0.95] (unless exactly 1.0) to prevent degenerate geometry
     safe_taper = (rib_taper == 1.0) ? 1.0 : max(0.05, min(0.95, rib_taper));
     top_w  = rib_w * safe_taper;
-    dx     = (rib_w - top_w) / 2;          // inset each top-width side
-    lean   = max(-rib_d + 0.1, tan(rib_angle) * h);  // clamp so top never goes behind wall face
-    // 8 vertices: bottom face (z=0) then top face (z=h, leaned in Y, tapered in X)
+    dx     = (rib_w - top_w) / 2;
     polyhedron(
         points = [
-            // bottom (z=0): full width, flush (y=0..rib_d)
             [0,       0,     0],  // 0 front-left-bot
             [rib_w,   0,     0],  // 1 front-right-bot
             [rib_w,   rib_d, 0],  // 2 back-right-bot
             [0,       rib_d, 0],  // 3 back-left-bot
-            // top (z=h): tapered width, leaned outward
-            [dx,          lean,         h],  // 4 front-left-top
-            [rib_w - dx,  lean,         h],  // 5 front-right-top
-            [rib_w - dx,  rib_d + lean, h],  // 6 back-right-top
-            [dx,          rib_d + lean, h],  // 7 back-left-top
+            [dx,          0,     h],  // 4 front-left-top
+            [rib_w - dx,  0,     h],  // 5 front-right-top
+            [rib_w - dx,  rib_d, h],  // 6 back-right-top
+            [dx,          rib_d, h],  // 7 back-left-top
         ],
         faces = [
-            [0,1,2,3],    // bottom
-            [7,6,5,4],    // top
-            [0,4,5,1],    // front
-            [1,5,6,2],    // right
-            [2,6,7,3],    // back
-            [3,7,4,0],    // left
+            [0,1,2,3],
+            [7,6,5,4],
+            [0,4,5,1],
+            [1,5,6,2],
+            [2,6,7,3],
+            [3,7,4,0],
         ],
         convexity = 2
     );
@@ -433,5 +423,5 @@ echo(tray_width=tray_width, tray_length=tray_length,
      col_count=col_count, col_widths=col_widths, col_rows=col_rows, col_fins=col_fins,
      fin_orient=fin_orient, fin_wave_amp=fin_wave_amp, fin_period=fin_period,
      fin_count=fin_count, fin_height=fin_height, fin_z_offset=fin_z_offset, fin_steps=fin_steps,
-     rib_width=rib_width, rib_depth=rib_depth, rib_gap=rib_gap, rib_angle=rib_angle, rib_taper=rib_taper,
+     rib_width=rib_width, rib_depth=rib_depth, rib_gap=rib_gap, rib_taper=rib_taper,
      hatch_enable=hatch_enable, hatch_width=hatch_width, hatch_depth=hatch_depth, hatch_gap=hatch_gap);
