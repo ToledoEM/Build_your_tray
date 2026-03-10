@@ -10,7 +10,7 @@ A parametric storage tray designed in OpenSCAD. Customize size, partitions, and 
 - Outer wall height and thickness with rounded corners (uniform wall thickness)
 - Internal partitions: N vertical columns, each with M horizontal row subdivisions
 - Golden ratio column width support via `col_widths` array
-- Per-column sinusoidal corrugated surface (`col_fins`) — wave sits at the floor by default, use `fin_z_offset` to lift it
+- Per-column sinusoidal corrugated surface — set `col_wave_col` to the 0-indexed column number, or `-1` for none
 - Vertical ribbed texture on external walls, continuous around all corners
   - `rib_angle`: lean from vertical (degrees)
   - `rib_taper`: top-to-bottom width ratio (0.05–0.95)
@@ -31,12 +31,12 @@ A parametric storage tray designed in OpenSCAD. Customize size, partitions, and 
 | `col_count` | 3 | Number of vertical columns |
 | `col_widths` | `[1, 1.618, 1]` | Relative column widths (golden ratio) |
 | `col_rows` | `[2, 3, 1]` | Horizontal subdivisions per column |
-| `col_fins` | `[false, false, true]` | Per-column sine wave surface toggle |
-| `fin_orient` | `"width"` | Wave direction: `"width"` or `"length"` |
-| `fin_wave_amp` | 3.0 | Wave amplitude in mm (3–7) |
-| `fin_period` | 14 | Wave period in mm |
-| `fin_z_offset` | 0 | mm above floor where wave trough starts; 0 = touches floor |
-| `fin_steps` | 32 | Wave resolution (reduce for faster preview) |
+| `col_wave_col` | `2` | Column index (0-based) that gets the sine wave surface. `-1` = none. Example: `0` = first column, `1` = second. |
+| `wave_orient` | `"width"` | Wave direction: `"width"` = across column width, `"length"` = along column depth |
+| `wave_amp` | 3.0 | Wave amplitude in mm (3–7) |
+| `wave_period` | 14 | Wave period in mm |
+| `wave_z_offset` | 0 | mm above floor where wave trough starts; 0 = trough touches floor |
+| `wave_steps` | 32 | Wave resolution — reduce for faster preview |
 | `rib_width` | 3.0 | External rib width in mm |
 | `rib_depth` | 1.5 | External rib protrusion in mm |
 | `rib_gap` | 1.5 | Gap between ribs in mm |
