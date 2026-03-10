@@ -1,0 +1,18 @@
+# OpenSCAD build artifacts
+*.dxf
+*.echo
+*.ast
+*.term
+*.csg
+
+# OpenSCAD backups
+*~
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+
+# Inspiration
+demo/*

@@ -1,0 +1,36 @@
+# Purpose of this repo
+
+Builds a parametric design in OpenSCAD to build a tray to store small things.
+Images for inspiration are in demo/
+
+The design constrains parameters:
+
+- Width x length (make also Gridfinity standard sizes)
+- Height of outside wall
+- Thickness of outside wall
+- Internal partitions, any OpenSCAD library that can help
+- Design of internal partition method: propose a methodology in which X number of vertical partitions are done and then select which of those have Y number of internal partitions of uniform or not size
+- Height of internal wall
+- Thickness of internal wall
+- Use the golden ratio when designing partition sizes
+- All parameters can be continuous but not using sliders in the GUI
+- Add texture to the external wall and bottom like the inspiration in the demo
+
+## Demo image analysis
+
+- **large_display_BUILD_TRAY_1.jpg**: Perspective view of a filled tray. External walls have prominent vertical fluted/ribbed grooves running the full height. Rounded corners. Inside cells have a diagonal hatched texture on the bottom. One column on the right has diagonal fin inserts (for holding screws/small parts upright). Cells vary in size across columns and rows.
+- **large_display_BUILD_TRAY_2.jpg**: Top-down view. Shows 3 vertical columns: left column = 1 tall cell + 1 cell; middle column = 1 wide cell on top + 2 cells below; right column = 1 tall cell with diagonal fins. Diagonal hatched bottom texture visible in all cells. Outer edge has a small knurled/beaded border.
+- **large_display_BUILD_TRAY_4.jpg**: Angled side view. Shows the vertical ribbed external wall texture clearly — evenly spaced rectangular ribs around the full perimeter. Rounded corners. Smooth top lip. Internal walls are smooth and shorter than outer walls. Bottom interior has a brushed diagonal texture.
+
+## Iteration 1
+
+- Corners design is broken — detached from internal corner. Increasing the radius will break the wall. The wall MUST be continuous thickness.
+- col/rows width are not working with more columns or rows: `(undefined > number) in file tray.scad, line 172 WARNING: undefined operation (undefined > number)`
+- Texture is an OUTSIDE feature. By default: ribs on the outside bottom and outside external wall. Right now they render on the internal wall of the bottom and are not ribs but dots.
+- Internal wall height does not change the wall height but raises the bottom layer making it thicker, when it should reduce the height of the wall.
+
+## Iteration 2
+
+- Outside texture is not continuous in the corners, and minskosky round edges are broken still becouse I guess the txture is reductive and not additive
+- Outside texture must have parameters, angle (default 90 degreee to XY plane, so paramether is 90 + angle), ratio of top length versus bottom lenght (default 1) 
+- textured surface of partition must have a paramether of distance to the bottom (with default minimum distance)
