@@ -2,7 +2,7 @@
 
 A parametric storage tray designed in OpenSCAD. Customize size, partitions, and textures to build the perfect organizer for small parts, tools, or hardware.
 
-![Tray variants](demo/large_display_BUILD_TRAY_1.jpg)
+![Tray variants](output/example_tray.png)
 
 ## Features
 
