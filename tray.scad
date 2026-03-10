@@ -1,6 +1,6 @@
 // ============================================================
 // BUILD TRAY — Parametric Storage Tray
-// v0.3.2
+// v0.3.3
 // ============================================================
 // All dimensions in mm. No sliders — edit values directly.
 
@@ -41,7 +41,7 @@ fin_wave_amp = 3.0;   // sine wave amplitude in mm (3–7 recommended)
 fin_period   = 14;    // sine wave period in mm — same regardless of column size
 fin_count    = 4;     // number of sine walls placed across the opposite dimension
 fin_height   = 0;     // wall height in mm; 0 = use int_wall_height
-fin_z_offset = 5;     // distance from floor before corrugations start (mm); 0 = start at floor
+fin_z_offset = 0;     // mm above floor where wave trough starts; 0 = trough touches floor
 fin_steps    = 32;    // points per sine cycle (resolution); reduce for faster preview
 
 // --- External rib texture ---
@@ -308,84 +308,63 @@ module bottom_hatch() {
 // ============================================================
 module col_fins_fill(cw, fh) {
     // Corrugated sheet with wave profile:
-    // - Flat backing at z=0 (floor level after fin_z_offset translate)
-    // - Wave peaks go upward (positive Z)
-    // - cos-based profile: starts at z=back (trough), peaks at z=back+2*amp
+    // - Trough touches z=0 (floor surface) — wave rises upward from there
+    // - Peak height = 2*amp
+    // - fin_z_offset lifts the whole sheet up from the floor (0 = trough touches floor)
     amp  = max(3, min(7, fin_wave_amp));
-    back = 1.0;  // minimum thickness at wave troughs (mm)
 
-    // Wave height function: z = back + amp*(1 - cos(angle))
-    // At angle=0: z = back + amp*(1-1) = back (trough)
-    // At angle=180: z = back + amp*(1-(-1)) = back + 2*amp (peak)
+    // Wave height: z = amp*(1 - cos(angle))
+    // At trough (cos=1): z = 0  — touches floor
+    // At peak   (cos=-1): z = 2*amp
 
     translate([0, 0, fin_z_offset]) {
         if (fin_orient == "width") {
             // Wave across X (0..cw), sheet extrudes along Y (0..inner_l)
+            // Vertices: A=front-bottom, B=front-top(wavy), C=back-bottom, D=back-top(wavy)
+            // Index offsets: A=0, B=N, C=2N, D=3N  (N = n_pts+1)
             n_pts = ceil(cw / fin_period * fin_steps);
             step  = cw / n_pts;
-            N     = n_pts + 1;  // total vertices per row
+            N     = n_pts + 1;
 
-            // Four rows of vertices:
-            // Row A: y=0, z=0 (front-bottom, flat)
-            // Row B: y=0, z=wave (front-top, wavy)
-            // Row C: y=inner_l, z=0 (back-bottom, flat)
-            // Row D: y=inner_l, z=wave (back-top, wavy)
-            function wave_z(i) = back + amp * (1 - cos(i * step * 360 / fin_period));
+            pts = concat(
+                [for (i=[0:n_pts]) [i*step, 0,       0]],                                             // A
+                [for (i=[0:n_pts]) [i*step, 0,       amp*(1-cos(i*step*360/fin_period))]],     // B
+                [for (i=[0:n_pts]) [i*step, inner_l, 0]],                                             // C
+                [for (i=[0:n_pts]) [i*step, inner_l, amp*(1-cos(i*step*360/fin_period))]]      // D
+            );
 
-            rowA = [for (i=[0:n_pts]) [i*step, 0,       0]];
-            rowB = [for (i=[0:n_pts]) [i*step, 0,       wave_z(i)]];
-            rowC = [for (i=[0:n_pts]) [i*step, inner_l, 0]];
-            rowD = [for (i=[0:n_pts]) [i*step, inner_l, wave_z(i)]];
-
-            pts = concat(rowA, rowB, rowC, rowD);
-            // Index offsets: A=0, B=N, C=2N, D=3N
-
-            // Build faces with CCW winding (viewed from outside)
+            // Quad strips — CCW winding viewed from outside
             faces = concat(
-                // Front face (y=0): trace A[0]→A[N-1]→B[N-1]→B[0]→back
-                [[for (i=[0:N-1]) i, for (i=[N-1:-1:0]) N+i]],
-                // Back face (y=inner_l): trace C[N-1]→C[0]→D[0]→D[N-1]
-                [[for (i=[N-1:-1:0]) 2*N+i, for (i=[0:N-1]) 3*N+i]],
-                // Bottom face (z=0): trace A[0]→C[0]→C[N-1]→A[N-1]
-                [[for (i=[0:N-1]) i, for (i=[0:N-1]) 2*N+i]],
-                // Top wavy face (z=wave): trace B[N-1]→D[N-1]→D[0]→B[0]
-                [[for (i=[N-1:-1:0]) N+i, for (i=[N-1:-1:0]) 3*N+i]],
-                // Left cap (x=0): A[0]→B[0]→D[0]→C[0]
-                [[0, N, 3*N, 2*N]],
-                // Right cap (x=cw): A[N-1]→C[N-1]→D[N-1]→B[N-1]
-                [[N-1, 2*N+N-1, 3*N+N-1, N+N-1]]
+                [for (i=[0:n_pts-1]) [i,     N+i,   N+i+1, i+1  ]],  // front (y=0,   -Y normal)
+                [for (i=[0:n_pts-1]) [2*N+i+1, 3*N+i+1, 3*N+i, 2*N+i]],  // back  (y=il, +Y normal)
+                [for (i=[0:n_pts-1]) [i+1,   2*N+i+1, 2*N+i, i  ]],  // bottom (z=0,  -Z normal)
+                [for (i=[0:n_pts-1]) [N+i,   3*N+i, 3*N+i+1, N+i+1]],// top wavy (+Z normal)
+                [[0,   2*N,   3*N,   N  ]],   // left cap  (x=0,  -X normal)
+                [[N-1, N+N-1, 3*N+N-1, 2*N+N-1]]  // right cap (x=cw, +X normal)
             );
             polyhedron(points=pts, faces=faces, convexity=10);
 
         } else {
             // Wave across Y (0..inner_l), sheet extrudes along X (0..cw)
+            // Vertices: A=left-bottom, B=left-top(wavy), C=right-bottom, D=right-top(wavy)
             n_pts = ceil(inner_l / fin_period * fin_steps);
             step  = inner_l / n_pts;
             N     = n_pts + 1;
 
-            function wave_z(i) = back + amp * (1 - cos(i * step * 360 / fin_period));
-
-            // Rows: x=0 and x=cw, with z=0 and z=wave
-            rowA = [for (i=[0:n_pts]) [0,  i*step, 0]];       // left-bottom
-            rowB = [for (i=[0:n_pts]) [0,  i*step, wave_z(i)]]; // left-top
-            rowC = [for (i=[0:n_pts]) [cw, i*step, 0]];       // right-bottom
-            rowD = [for (i=[0:n_pts]) [cw, i*step, wave_z(i)]]; // right-top
-
-            pts = concat(rowA, rowB, rowC, rowD);
+            pts = concat(
+                [for (i=[0:n_pts]) [0,  i*step, 0]],
+                [for (i=[0:n_pts]) [0,  i*step, amp*(1-cos(i*step*360/fin_period))]],
+                [for (i=[0:n_pts]) [cw, i*step, 0]],
+                [for (i=[0:n_pts]) [cw, i*step, amp*(1-cos(i*step*360/fin_period))]]
+            );
 
             faces = concat(
-                // Left face (x=0)
-                [[for (i=[N-1:-1:0]) i, for (i=[0:N-1]) N+i]],
-                // Right face (x=cw)
-                [[for (i=[0:N-1]) 2*N+i, for (i=[N-1:-1:0]) 3*N+i]],
-                // Bottom face (z=0)
-                [[for (i=[0:N-1]) i, for (i=[0:N-1]) 2*N+i]],
-                // Top face (z=wave)
-                [[for (i=[N-1:-1:0]) N+i, for (i=[N-1:-1:0]) 3*N+i]],
-                // Front cap (y=0): A[0]→C[0]→D[0]→B[0]
-                [[0, 2*N, 3*N, N]],
-                // Back cap (y=inner_l): A[N-1]→B[N-1]→D[N-1]→C[N-1]
-                [[N-1, N+N-1, 3*N+N-1, 2*N+N-1]]
+                [for (i=[0:n_pts-1]) [i+1,   N+i+1, N+i,   i    ]],  // left  (x=0,  -X normal)
+                [for (i=[0:n_pts-1]) [2*N+i, 3*N+i, 3*N+i+1, 2*N+i+1]],  // right (x=cw, +X normal)
+                [for (i=[0:n_pts-1]) [i,     2*N+i, 2*N+i+1, i+1 ]],  // bottom (z=0, -Z normal)
+                [for (i=[0:n_pts-1]) [N+i+1, 3*N+i+1, 3*N+i, N+i]],  // top wavy (+Z normal)
+                [[0,   N,     3*N,   2*N  ]],  // front cap (y=0,  -Y normal)
+                [[N-1, 2*N+N-1, 3*N+N-1, N+N-1]]  // back cap (y=il, +Y normal)
             );
             polyhedron(points=pts, faces=faces, convexity=10);
         }
