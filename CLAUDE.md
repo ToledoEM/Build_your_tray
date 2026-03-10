@@ -34,3 +34,11 @@ The design constrains parameters:
 - Outside texture is not continuous in the corners, and minskosky round edges are broken still becouse I guess the txture is reductive and not additive
 - Outside texture must have parameters, angle (default 90 degreee to XY plane, so paramether is 90 + angle), ratio of top length versus bottom lenght (default 1) 
 - textured surface of partition must have a paramether of distance to the bottom (with default minimum distance)
+
+## Iteration 3
+
+- Bottom hatch texture must be able to be dissable
+- paramether that are continuous must be able to accept 2 decimal places 
+- ribs in outside wall fails when angle is applied (output/Screenshot 2026-03-10 at 13.31.58.png, check values used)
+- investigate why this error happends: "Compiling design (CSG Products normalization)... WARNING: Normalized tree is growing past 100000 elements. Aborting normalization. WARNING: CSG normalization resulted in an empty tree"
+- outside wall texture must have as paramether ratio of top and bottom size so it can be modelled as one (limit it to avoid 0 or total colapse into a flat surface 0.05 to 0.95). 
