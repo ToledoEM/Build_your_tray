@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD -o /Users/enrique/github/3d_projects/parametric/Build_your_tray/output/tray_preview.png --camera=100,100,60,50,0,45,700 --imgsize=1200,900 --colorscheme=Tomorrow /Users/enrique/github/3d_projects/parametric/Build_your_tray/tray.scad 2>&1)",
+      "Bash(/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD -o /Users/enrique/github/3d_projects/parametric/Build_your_tray/output/tray_preview.png --camera=100,100,60,50,0,45,900 --imgsize=1200,900 --colorscheme=Tomorrow /Users/enrique/github/3d_projects/parametric/Build_your_tray/tray.scad 2>&1)",
+      "Bash(/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD --render -o /Users/enrique/github/3d_projects/parametric/Build_your_tray/output/tray_preview.png --camera=100,100,60,50,0,45,900 --imgsize=1200,900 --colorscheme=Tomorrow /Users/enrique/github/3d_projects/parametric/Build_your_tray/tray.scad 2>&1)",
+      "WebSearch",
+      "Bash(/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD --render -o /Users/enrique/github/3d_projects/parametric/Build_your_tray/output/tray_fins_length.png --camera=180,100,20,70,0,0,400 --imgsize=1200,900 --colorscheme=Tomorrow -D \"fin_orient=\\\\\"length\\\\\"\" /Users/enrique/github/3d_projects/parametric/Build_your_tray/tray.scad 2>&1)",
+      "Bash(SCAD=/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD\nFILE=/Users/enrique/github/3d_projects/parametric/Build_your_tray/tray.scad\nJSON=/Users/enrique/github/3d_projects/parametric/Build_your_tray/output/variants.json\nOUT=/Users/enrique/github/3d_projects/parametric/Build_your_tray/output\n\n$SCAD --enable=customizer --render -p \"$JSON\" -P variant1 -o \"$OUT/variant1.stl\" \"$FILE\" 2>&1 | grep -E \"Error|Total rendering\")",
+      "Bash(SCAD=/Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD\nFILE=/Users/enrique/github/3d_projects/parametric/Build_your_tray/tray.scad\nJSON=/Users/enrique/github/3d_projects/parametric/Build_your_tray/output/variants.json\nOUT=/Users/enrique/github/3d_projects/parametric/Build_your_tray/output\n\n$SCAD --enable=customizer --render -p \"$JSON\" -P variant5 --camera=100,120,0,55,0,25,550 --imgsize=1200,900 -o \"$OUT/variant5.png\" \"$FILE\" 2>&1 | grep -E \"Error|Total rendering\" && \\\\\n$SCAD --enable=customizer --render -p \"$JSON\" -P variant5 -o \"$OUT/variant5.stl\" \"$FILE\" 2>&1 | grep -E \"Error|Total rendering\")",
+      "Bash(bash /Users/enrique/github/3d_projects/parametric/Build_your_tray/render.sh 2>&1 | grep -E \"Rendering|done|Error|Status\")"
+    ]
+  }
+}

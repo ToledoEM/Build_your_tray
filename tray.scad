@@ -127,85 +127,122 @@ module outer_shell() {
 // rib_w  = base width (X), rib_d = depth (Y protrusion), h = full height (Z).
 // The lean offset at the top = tan(rib_angle) * h (in Y depth direction).
 module single_rib(rib_w, rib_d, h) {
+    // Rib footprint: X in [0, rib_w], Y in [0, rib_d], Z in [0, h]
+    // rib_taper: top face narrows symmetrically; rib_angle: top face leans outward (+Y) at top
     top_w  = rib_w * rib_taper;
-    lean   = tan(rib_angle) * h;   // lateral Y lean at top relative to base
-    // Profile in XY (then extruded along Z via rotate trick):
-    // bottom: [0,0] to [rib_w, 0]
-    // top:    [-(rib_w-top_w)/2 + lean, h] to [rib_w+(rib_w-top_w)/2 + lean, h]  — centred + leaned
-    bx0 = 0;
-    bx1 = rib_w;
-    tx0 = (rib_w - top_w)/2 + lean;
-    tx1 = tx0 + top_w;
-    // Build as polyhedron: base rect + tapered/leaning top
-    // Simpler: use linear_extrude with twist=0 and scale for taper, plus shear via multmatrix for lean
-    multmatrix([
-        [1, 0, lean/h, 0],
-        [0, 1, 0,      0],
-        [0, 0, 1,      0],
-        [0, 0, 0,      1]
-    ])
-    linear_extrude(h, scale=[rib_taper, 1], convexity=4)
-        square([rib_w, rib_d]);
+    dx     = (rib_w - top_w) / 2;          // inset each top-width side
+    lean   = tan(rib_angle) * h;            // Y lean at top (always outward, rotation-safe)
+    // 8 vertices: bottom face (z=0) then top face (z=h, leaned in Y, tapered in X)
+    polyhedron(
+        points = [
+            // bottom (z=0): full width, flush (y=0..rib_d)
+            [0,       0,     0],  // 0 front-left-bot
+            [rib_w,   0,     0],  // 1 front-right-bot
+            [rib_w,   rib_d, 0],  // 2 back-right-bot
+            [0,       rib_d, 0],  // 3 back-left-bot
+            // top (z=h): tapered width, leaned outward
+            [dx,          lean,         h],  // 4 front-left-top
+            [rib_w - dx,  lean,         h],  // 5 front-right-top
+            [rib_w - dx,  rib_d + lean, h],  // 6 back-right-top
+            [dx,          rib_d + lean, h],  // 7 back-left-top
+        ],
+        faces = [
+            [0,1,2,3],    // bottom
+            [7,6,5,4],    // top
+            [0,4,5,1],    // front
+            [1,5,6,2],    // right
+            [2,6,7,3],    // back
+            [3,7,4,0],    // left
+        ],
+        convexity = 2
+    );
+}
+
+// Place one rib at a given perimeter position.
+// pos_angle: the outward normal angle (degrees, CCW from +X)
+// cx, cy: centre of the corner cylinder (or midpoint of face for flat sides)
+// For flat faces, cx/cy is the point on the outer wall surface directly behind the rib.
+module _rib_at(wx, wy, normal_ang) {
+    translate([wx, wy, 0])
+    rotate([0, 0, normal_ang])
+    translate([-rib_width/2, 0, 0])
+        single_rib(rib_width, rib_depth, wall_height);
 }
 
 module external_ribs() {
     pitch = rib_width + rib_gap;
-    n_front_back = floor((tray_width  - 2*corner_r) / pitch);
-    n_left_right = floor((tray_length - 2*corner_r) / pitch);
 
-    // --- Straight face ribs ---
+    // Total perimeter split into segments:
+    // Perimeter = 2*(straight_x + straight_y) + 4*(pi/2*corner_r)
+    // We walk around the perimeter placing ribs at equal pitch,
+    // starting at the midpoint of the front face.
 
-    // Front (y=0) and back (y=tray_length) faces
-    for (side = [0:1]) {
-        mirror_y = side == 0 ? 0 : 1;
-        for (i = [0 : n_front_back - 1]) {
-            x = corner_r + i * pitch + (tray_width - 2*corner_r - n_front_back*pitch) / 2;
-            translate([x, side == 0 ? -rib_depth : tray_length, 0])
-            mirror([0, mirror_y, 0])
-                single_rib(rib_width, rib_depth, wall_height);
-        }
-    }
+    straight_x = tray_width  - 2*corner_r;   // front/back flat span
+    straight_y = tray_length - 2*corner_r;   // left/right flat span
+    arc_len    = (PI / 2) * corner_r;        // one corner arc length
+    perimeter  = 2*(straight_x + straight_y) + 4*arc_len;
+    n_total    = floor(perimeter / pitch);
+    offset     = (perimeter - n_total * pitch) / 2; // centre ribs on perimeter
 
-    // Left (x=0) and right (x=tray_width) faces
-    for (side = [0:1]) {
-        for (i = [0 : n_left_right - 1]) {
-            y = corner_r + i * pitch + (tray_length - 2*corner_r - n_left_right*pitch) / 2;
-            translate([side == 0 ? -rib_depth : tray_width, y, 0])
-            rotate([0, 0, side == 0 ? 90 : -90])
-            translate([0, -rib_depth, 0])
-                single_rib(rib_width, rib_depth, wall_height);
-        }
-    }
+    for (k = [0 : n_total - 1]) {
+        s = offset + k * pitch + rib_width/2;  // arc-length position of rib centre
 
-    // --- Corner arc ribs (wrap around each rounded corner cylinder) ---
-    // Arc length of one corner = pi/2 * corner_r
-    // We place ribs evenly spaced along each 90° arc.
-    arc_len   = (PI / 2) * corner_r;
-    n_corner  = floor(arc_len / pitch);
-    // Corner cylinder centres (same as rounded_box)
-    corners = [
-        [corner_r,              corner_r,              0],   // front-left,  arc 180..270
-        [tray_width - corner_r, corner_r,              90],  // front-right, arc 270..360
-        [corner_r,              tray_length - corner_r, 90], // back-left,   arc 90..180
-        [tray_width - corner_r, tray_length - corner_r, 0],  // back-right,  arc 0..90
-    ];
-    arc_starts = [180, 270, 90, 0];
+        // Walk the perimeter CCW starting at front-left corner tangent (x=corner_r, y=0)
+        // Segment order: front, front-right corner, right, back-right corner,
+        //                back, back-left corner, left, front-left corner
 
-    if (n_corner > 0) {
-        for (c = [0:3]) {
-            cx  = corners[c][0];
-            cy  = corners[c][1];
-            a0  = arc_starts[c];
-            for (i = [0 : n_corner - 1]) {
-                // Centre rib i angularly on the arc
-                ang = a0 + (90 / n_corner) * (i + 0.5);
-                // Rib sits flush on outer surface of corner cylinder
-                r_out = corner_r + rib_depth;
-                translate([cx + r_out * cos(ang), cy + r_out * sin(ang), 0])
-                rotate([0, 0, ang + 90])          // face rib outward
-                translate([-rib_width/2, -rib_depth, 0])
-                    single_rib(rib_width, rib_depth, wall_height);
-            }
+        // s0..s1: front face (y=0, x from corner_r to tray_width-corner_r), normal = 270°
+        s0 = 0; s1 = s0 + straight_x;
+        // s1..s2: front-right corner (centre tray_width-corner_r, corner_r), arcs 270→360
+        s2 = s1 + arc_len;
+        // s2..s3: right face (x=tray_width, y from corner_r to tray_length-corner_r), normal=0°
+        s3 = s2 + straight_y;
+        // s3..s4: back-right corner (centre tray_width-corner_r, tray_length-corner_r), arcs 0→90
+        s4 = s3 + arc_len;
+        // s4..s5: back face (y=tray_length, x from tray_width-corner_r to corner_r), normal=90°
+        s5 = s4 + straight_x;
+        // s5..s6: back-left corner (centre corner_r, tray_length-corner_r), arcs 90→180
+        s6 = s5 + arc_len;
+        // s6..s7: left face (x=0, y from tray_length-corner_r to corner_r), normal=180°
+        s7 = s6 + straight_y;
+        // s7..end: front-left corner (centre corner_r, corner_r), arcs 180→270
+
+        if (s >= s0 && s < s1) {
+            // Front face
+            t = s - s0;
+            _rib_at(corner_r + t, -rib_depth, 270);
+        } else if (s >= s1 && s < s2) {
+            // Front-right corner
+            ang = 270 + (s - s1) / arc_len * 90;
+            cx = tray_width - corner_r; cy = corner_r;
+            _rib_at(cx + corner_r*cos(ang), cy + corner_r*sin(ang), ang);
+        } else if (s >= s2 && s < s3) {
+            // Right face
+            t = s - s2;
+            _rib_at(tray_width, corner_r + t, 0);
+        } else if (s >= s3 && s < s4) {
+            // Back-right corner
+            ang = 0 + (s - s3) / arc_len * 90;
+            cx = tray_width - corner_r; cy = tray_length - corner_r;
+            _rib_at(cx + corner_r*cos(ang), cy + corner_r*sin(ang), ang);
+        } else if (s >= s4 && s < s5) {
+            // Back face
+            t = s - s4;
+            _rib_at(tray_width - corner_r - t, tray_length, 90);
+        } else if (s >= s5 && s < s6) {
+            // Back-left corner
+            ang = 90 + (s - s5) / arc_len * 90;
+            cx = corner_r; cy = tray_length - corner_r;
+            _rib_at(cx + corner_r*cos(ang), cy + corner_r*sin(ang), ang);
+        } else if (s >= s6 && s < s7) {
+            // Left face
+            t = s - s6;
+            _rib_at(-rib_depth, tray_length - corner_r - t, 180);
+        } else {
+            // Front-left corner
+            ang = 180 + (s - s7) / arc_len * 90;
+            cx = corner_r; cy = corner_r;
+            _rib_at(cx + corner_r*cos(ang), cy + corner_r*sin(ang), ang);
         }
     }
 }
