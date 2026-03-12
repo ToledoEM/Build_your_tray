@@ -2,7 +2,7 @@
 // BUILD TRAY — Parametric Storage Tray
 // v0.3.3
 // ============================================================
-// All dimensions in mm. No sliders — edit values directly.
+// All dimensions in mm. No sliders.
 
 // --- Outer dimensions ---
 tray_width  = 200;   // X (outer)
