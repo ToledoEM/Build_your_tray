@@ -186,8 +186,8 @@ module gf_cell_cavity(cx, cy) {
 
 module gridfinity_base() {
     difference() {
-        // Solid slab the full tray footprint
-        rounded_box(tray_width, tray_length, gf_base_h, gf_corner_r);
+        // Solid slab — uses tray corner_r for flush junction with outer shell
+        rounded_box(tray_width, tray_length, gf_base_h, corner_r);
 
         // Cut per-cell cavities into the top face
         for (xi = [0 : gf_cells_x-1])
