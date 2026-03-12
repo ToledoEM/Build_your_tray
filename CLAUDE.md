@@ -3,6 +3,8 @@
 Builds a parametric design in OpenSCAD to build a tray to store small things.
 Images for inspiration are in demo/
 
+DO not be a fuckign condesending piece of shit with phrases like: you are right.
+
 The design constrains parameters:
 
 - Width x length (make also Gridfinity standard sizes)
@@ -42,6 +44,17 @@ The design constrains parameters:
 - ribs in outside wall fails when angle is applied (output/Screenshot 2026-03-10 at 13.31.58.png, check values used)
 - investigate why this error happends: "Compiling design (CSG Products normalization)... WARNING: Normalized tree is growing past 100000 elements. Aborting normalization. WARNING: CSG normalization resulted in an empty tree"
 - outside wall texture must have as paramether ratio of top and bottom size so it can be modelled as one (limit it to avoid 0 or total colapse into a flat surface 0.05 to 0.95).
+
+## tray_gridfinity.scad — Gridfinity base variant
+
+A separate file `tray_gridfinity.scad` exists alongside `tray.scad`. It is the same tray with a permanent Gridfinity-compatible base underneath.
+
+**Key rules for this file:**
+- The GF base is ALWAYS rendered — there is no toggle to disable it.
+- Tray footprint is determined ONLY by `gf_cells_x` and `gf_cells_y` (number of 42mm grid cells). Free `tray_width`/`tray_length` parameters do NOT exist here — they are derived: `tray_width = gf_cells_x * 42`.
+- Magnets are ON by default (`gf_magnet_od = 6.5`, `gf_magnet_depth = 2.4` — Zack's original spec).
+- The hatch texture (when enabled) is cut into the INSIDE floor face, not the bottom — the bottom is the GF socket profile.
+- The tray body is raised by `gf_base_h` (≈5.45mm) to accommodate the GF socket profile.
 
 ## FAILED FEATURE — rib_angle REMOVED
 

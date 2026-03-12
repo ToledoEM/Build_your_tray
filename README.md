@@ -45,9 +45,30 @@ A parametric storage tray designed in OpenSCAD. Customize size, partitions, and 
 | `hatch_depth` | 0.5 | Hatch groove depth in mm |
 | `hatch_gap` | 3.5 | Spacing between hatch grooves in mm |
 
+## Gridfinity variant — `tray_gridfinity.scad`
+
+`tray_gridfinity.scad` is the same tray with a built-in Gridfinity-compatible base that snaps onto any standard Gridfinity baseplate.
+
+**How it differs from `tray.scad`:**
+- Tray size is set by `gf_cells_x` × `gf_cells_y` (number of 42mm grid cells) — there are no free `tray_width`/`tray_length` parameters
+- The Gridfinity socket base is always present — not optional
+- Magnet pockets (6.5mm × 2.4mm) are included at every cell corner by default
+- The tray body is raised by ~5.45mm to fit the GF socket profile
+- The hatch texture (when enabled) is on the inside floor face — the bottom is the GF profile
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `gf_cells_x` | 4 | Grid cells in X — tray width = `gf_cells_x × 42mm` |
+| `gf_cells_y` | 4 | Grid cells in Y — tray length = `gf_cells_y × 42mm` |
+| `gf_magnet_od` | 6.5 | Magnet hole diameter (mm) |
+| `gf_magnet_depth` | 2.4 | Magnet hole depth (mm) |
+| `gf_center_screw` | false | Add center screw hole per cell |
+
+All other parameters (`wall_height`, `col_count`, `col_widths`, `rib_*`, `hatch_*`, etc.) work identically to `tray.scad`.
+
 ## Usage
 
-Open `tray.scad` in OpenSCAD and edit the parameters at the top of the file. No sliders — all values are set directly in the code.
+Open `tray.scad` (or `tray_gridfinity.scad` for the Gridfinity variant) in OpenSCAD and edit the parameters at the top of the file. No sliders — all values are set directly in the code.
 
 To render all 10 example variants:
 
