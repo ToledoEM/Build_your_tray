@@ -52,7 +52,7 @@ fin_z_offset = 0;
 fin_steps    = 32;
 
 // --- External rib texture ---
-rib_enable = true;   // set false to remove all outer wall ribs
+rib_enable = false;   // set false to remove all outer wall ribs
 rib_width  = 3.00;
 rib_depth  = 1.50;
 rib_gap    = 1.50;
@@ -60,26 +60,44 @@ rib_taper  = 1.00;
 
 // ============================================================
 // GRIDFINITY SPEC CONSTANTS
+// From: gridfinity_extended_openscad/combined/gridfinity_baseplate.scad
+// pad_oversize() module — the female cavity cut per cell corner
 // ============================================================
-gf_pitch   = 42;    // grid cell XY pitch (mm)
-gf_corner_r = 3.75; // cell corner radius (mm)
+gf_pitch      = 42;    // grid cell XY pitch (mm)
+gf_corner_r   = 3.75;  // cell corner radius (mm)
+gf_clearance  = 0.25;  // radial clearance (margins=1 → radialgap=0.25)
 
-// Baseplate profile — the female lip that cup bases snap into.
-// This is the routed pocket in the top face of the baseplate slab.
-// Profile (bottom of pocket upward):
-//   lower_taper : 0.7mm at 45° — widens upward
-//   riser       : 1.8mm vertical
-//   upper_taper : 1.9mm at 45° — widens further (entry chamfer)
-gf_lip_lower_taper = 0.7;
-gf_lip_riser       = 1.8;
-gf_lip_upper_taper = 1.9;
-gf_lip_total       = gf_lip_lower_taper + gf_lip_riser + gf_lip_upper_taper; // 4.4mm
+// pad_oversize geometry (z=0 is bottom of cavity / top of slab floor):
+//   bevel1_top   = 0.8  — top of first (bottom) bevel
+//   bevel2_bottom= 2.6  — bottom of second bevel
+//   bevel2_top   = 5.0  — top of second bevel
+//   bonus_ht     = 0.2  — extra on top
+// Corner cylinder position from cell centre:
+//   pad_corner = pitch/2 - corner_r - clearance/2 = 21 - 3.75 - 0.125 = 17.125
+// Cylinder diameters:
+//   d_bottom = 1.6 + 2*radialgap = 2.1  (tiny base)
+//   d_mid    = (corner_r - 2.15 + radialgap)*2 = (3.75-2.15+0.25)*2 = 3.7
+//   d_top    = (corner_r + 0.25 + radialgap + bonus_ht)*2 = (3.75+0.25+0.25+0.2)*2 = 9.0
 
-// Slab thickness below the lip pocket
+gf_bevel1_top    = 0.8;
+gf_bevel2_bottom = 2.6;
+gf_bevel2_top    = 5.0;
+gf_bonus_ht      = 0.2;
+gf_radialgap     = 0.25;  // clearance for female fit
+gf_pad_corner    = gf_pitch/2 - gf_corner_r - gf_clearance/2; // 17.125mm from cell centre
+
+gf_d_bottom = 1.6 + 2*gf_radialgap;   // 2.1mm
+gf_d_mid    = (gf_corner_r - 2.15 + gf_radialgap) * 2;  // 3.7mm
+gf_d_top    = (gf_corner_r + 0.25 + gf_radialgap + gf_bonus_ht) * 2;  // 9.0mm
+
+// Total cavity height (what gets subtracted from slab top)
+gf_cavity_h = gf_bevel2_top + gf_bonus_ht; // 5.2mm
+
+// Slab floor thickness below the cavity
 gf_slab_floor = 1.2;
 
-// Total baseplate height = slab floor + lip depth
-gf_base_h = gf_slab_floor + gf_lip_total; // = 5.6mm
+// Total GF base height = slab floor + cavity depth
+gf_base_h = gf_slab_floor + gf_cavity_h; // 6.4mm
 
 // ============================================================
 // DERIVED TRAY DIMENSIONS (from grid, not free parameters)
@@ -127,61 +145,56 @@ function safe_fins(col) =
 
 // ============================================================
 // GRIDFINITY BASE — always rendered
-// Standard baseplate: solid slab with female lip pockets routed
-// into the top face. Cup bases snap into each cell pocket.
+// Solid slab with the female cavity cut at each cell corner.
+// Geometry mirrors pad_oversize(margins=1) from the reference repo:
+// 4 corner cylinders per cell, hulled together, subtracted from slab.
+// Cup bases snap into these cavities from above.
 // ============================================================
 
-// The lip pocket routed into the top of the slab for one cell.
-// Centred at (cx, cy), opening upward from z = gf_slab_floor.
-// The pocket matches the cup base profile (inverse of cup base stubs).
-//   bottom of pocket: narrow rounded square
-//   lower_taper: widens at 45° upward
-//   riser: straight
-//   upper_taper: widens further to full pitch square (open at top)
-module gf_lip_pocket(cx, cy) {
-    lt = gf_lip_lower_taper;
-    ri = gf_lip_riser;
-    ut = gf_lip_upper_taper;
-    r  = gf_corner_r;
+// One cell's worth of corner cavities, centred at (cx, cy) bottom-left.
+// Cavity opens from the bottom face (z=0) upward into the slab.
+// Wide entry at bottom, narrows toward top — baseplate stubs enter from below.
+module gf_cell_cavity(cx, cy) {
+    cp = gf_pad_corner;  // 17.125 — corner offset from cell centre
 
-    // At the bottom of the pocket (narrowest): inset by (lt) from corner_r
-    r0 = max(0.1, r - lt);
-    // Width at bottom of pocket
-    w0 = gf_pitch - 2*lt;
-    // Width at top of riser = full pitch (pocket opens flush with slab top)
-    w1 = gf_pitch;
+    cell_cx = cx + gf_pitch/2;
+    cell_cy = cy + gf_pitch/2;
 
-    translate([cx, cy, gf_slab_floor]) {
-        // Lower taper: hull from narrow bottom → full width at top of taper
-        hull() {
-            translate([lt, lt, 0])
-                rounded_box(w0, w0, 0.01, r0);
-            translate([0, 0, lt])
-                rounded_box(w1, w1, 0.01, r);
+    translate([cell_cx, cell_cy, -0.01]) {
+        hull()
+        for (sx = [-1, 1], sy = [-1, 1])
+        translate([sx * cp, sy * cp, 0]) {
+            // Bottom entry: wide → narrows at bevel1_top (flipped vs cup base)
+            cylinder(
+                d1 = gf_d_top,
+                d2 = gf_d_mid,
+                h  = gf_bevel2_top - gf_bevel2_bottom + gf_bonus_ht + 0.01);
+            // Mid section: constant mid diameter
+            translate([0, 0, gf_bevel2_top - gf_bevel2_bottom + gf_bonus_ht])
+                cylinder(
+                    d = gf_d_mid,
+                    h = gf_bevel2_bottom - gf_bevel1_top);
+            // Top: mid → tiny (deepest point of cavity)
+            translate([0, 0, gf_bevel2_top - gf_bevel1_top + gf_bonus_ht])
+                cylinder(
+                    d1 = gf_d_mid,
+                    d2 = gf_d_bottom,
+                    h  = gf_bevel1_top);
         }
-        // Riser: straight walls, full pitch width
-        translate([0, 0, lt])
-            rounded_box(w1, w1, ri, r);
-        // Upper taper: widens beyond pitch (open entry chamfer — cut fully open)
-        translate([0, 0, lt + ri])
-            rounded_box(w1, w1, ut + 0.01, r);
     }
 }
 
 module gridfinity_base() {
-    pw = tray_width;
-    pl = tray_length;
-
     difference() {
-        // Solid slab
-        rounded_box(pw, pl, gf_base_h, gf_corner_r);
+        // Solid slab the full tray footprint
+        rounded_box(tray_width, tray_length, gf_base_h, gf_corner_r);
 
-        // Route lip pocket into top face of each cell
+        // Cut per-cell cavities into the top face
         for (xi = [0 : gf_cells_x-1])
             for (yi = [0 : gf_cells_y-1])
-                gf_lip_pocket(xi * gf_pitch, yi * gf_pitch);
+                gf_cell_cavity(xi * gf_pitch, yi * gf_pitch);
 
-        // Magnet pockets (recessed from bottom)
+        // Magnet pockets from the bottom face
         if (gf_magnets) {
             mp = 4.8;
             for (xi = [0 : gf_cells_x-1])
