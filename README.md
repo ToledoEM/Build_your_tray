@@ -86,6 +86,12 @@ Output STL and PNG files are written to `output/`.
 
 Follows [Semantic Versioning 2.0.0](https://semver.org/). Current version is tracked in the header comment of `tray.scad`.
 
+## Published Models
+
+- [MakerWorld](https://makerworld.com/en/models/2513598-parametric-girfinity-tray-openscad#profileId-2764757) — customize parameters directly on the website without OpenSCAD
+- [Printables](https://www.printables.com/model/1635246-parametric-girfinity-tray-openscad)
+- [Thingiverse](https://www.thingiverse.com/thing:7312710)
+
 ## License
 
 MIT — see [LICENSE](LICENSE)

@@ -21,3 +21,9 @@ demo/*
 #claude
 .claude/
 CLAUDE.md
+CLAUDE-activeContext.md
+CLAUDE-patterns.md
+CLAUDE-decisions.md
+CLAUDE-troubleshooting.md
+CLAUDE-config-variables.md
+CLAUDE-temp.md
