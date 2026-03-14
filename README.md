@@ -94,4 +94,4 @@ Follows [Semantic Versioning 2.0.0](https://semver.org/). Current version is tra
 
 ## License
 
-MIT — see [LICENSE](LICENSE)
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) — see [LICENSE](LICENSE)
