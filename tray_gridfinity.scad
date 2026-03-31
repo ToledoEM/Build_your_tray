@@ -25,16 +25,16 @@ gf_center_screw_od    = 3.0;
 gf_center_screw_depth = 6.0;
 
 // --- Outer wall ---
-wall_height = 40;    // outer wall height (total Z, including GF base height)
-wall_thick  = 3;     // outer wall thickness
-corner_r    = 8;     // outer corner radius
+wall_height = 40.0;  // outer wall height (total Z, including GF base height)
+wall_thick  = 3.0;   // outer wall thickness
+corner_r    = 8.0;   // outer corner radius
 
 // --- Floor ---
-floor_thick = 2;     // floor slab thickness (above GF base)
+floor_thick = 2.0;   // floor slab thickness (above GF base)
 
 // --- Internal walls ---
-int_wall_height = 30;
-int_wall_thick  = 2;
+int_wall_height = 30.0;
+int_wall_thick  = 2.0;
 
 // --- Partition layout ---
 col_count  = 3;
@@ -45,18 +45,18 @@ col_fins   = [false, false, true];
 // --- Fin / wave parameters ---
 fin_orient   = "width";
 fin_wave_amp = 3.0;
-fin_period   = 14;
+fin_period   = 14.0;
 fin_count    = 4;
-fin_height   = 0;
-fin_z_offset = 0;
+fin_height   = 0.0;
+fin_z_offset = 0.0;
 fin_steps    = 32;
 
 // --- External rib texture ---
 rib_enable = false;   // set false to remove all outer wall ribs
-rib_width  = 3.00;
-rib_depth  = 1.50;
-rib_gap    = 1.50;
-rib_taper  = 1.00;
+rib_width   = 1.50;  // how far each rib protrudes from the wall face (mm); 0 = flush/flat
+rib_spacing = 3.00;  // footprint of each rib along the perimeter (mm)
+rib_gap     = 1.50;
+rib_taper   = 1.00;
 
 // ============================================================
 // GRIDFINITY SPEC CONSTANTS
@@ -229,16 +229,18 @@ module outer_shell() {
 // ============================================================
 // EXTERNAL RIB TEXTURE
 // ============================================================
-module single_rib(rib_w, rib_d, h) {
+// rib_sp = footprint along perimeter (X), rib_w = protrusion outward (Y), h = height (Z).
+// y=0 is the wall face; y=rib_w is the outer tip.
+module single_rib(rib_sp, rib_w, h) {
     safe_taper = (rib_taper == 1.0) ? 1.0 : max(0.05, min(0.95, rib_taper));
-    top_w = rib_w * safe_taper;
-    dx    = (rib_w - top_w) / 2;
+    top_sp = rib_sp * safe_taper;
+    dx     = (rib_sp - top_sp) / 2;
     polyhedron(
         points = [
-            [0,      0,     0], [rib_w,    0,     0],
-            [rib_w,  rib_d, 0], [0,        rib_d, 0],
-            [dx,     0,     h], [rib_w-dx, 0,     h],
-            [rib_w-dx, rib_d, h], [dx,     rib_d, h],
+            [0,       0,     0], [rib_sp,    0,     0],
+            [rib_sp,  rib_w, 0], [0,         rib_w, 0],
+            [dx,      0,     h], [rib_sp-dx, 0,     h],
+            [rib_sp-dx, rib_w, h], [dx,      rib_w, h],
         ],
         faces = [
             [0,1,2,3], [7,6,5,4],
@@ -249,16 +251,21 @@ module single_rib(rib_w, rib_d, h) {
     );
 }
 
+// normal_ang: standard math angle of outward normal (0=+X, 90=+Y, 180=-X, 270=-Y)
+// OpenSCAD rotate([0,0,ang]) maps local +Y to world [-sin(ang), cos(ang)].
+// To align local +Y with outward normal [cos(n), sin(n)], solve:
+//   -sin(ang) = cos(n), cos(ang) = sin(n)  =>  ang = n - 90
 module _rib_at(wx, wy, normal_ang) {
     rib_h = wall_height - gf_base_h;
+    if (rib_h > 0.1 && rib_width > 0 && rib_spacing > 0.1)
     translate([wx, wy, gf_base_h])
-    rotate([0, 0, normal_ang])
-    translate([-rib_width/2, 0, 0])
-        single_rib(rib_width, rib_depth, rib_h);
+    rotate([0, 0, normal_ang - 90])
+    translate([-rib_spacing/2, -0.01, 0])
+        single_rib(rib_spacing, rib_width + 0.01, rib_h);
 }
 
 module external_ribs() {
-    pitch      = rib_width + rib_gap;
+    pitch      = rib_spacing + rib_gap;
     straight_x = tray_width  - 2*corner_r;
     straight_y = tray_length - 2*corner_r;
     arc_len    = (PI / 2) * corner_r;
@@ -267,19 +274,19 @@ module external_ribs() {
     offset     = (perimeter - n_total * pitch) / 2;
 
     for (k = [0 : n_total-1]) {
-        s  = offset + k*pitch + rib_width/2;
+        s  = offset + k*pitch + rib_spacing/2;
         s0=0; s1=s0+straight_x;
         s2=s1+arc_len; s3=s2+straight_y;
         s4=s3+arc_len; s5=s4+straight_x;
         s6=s5+arc_len; s7=s6+straight_y;
 
-        if      (s>=s0 && s<s1) { t=s-s0; _rib_at(corner_r+t, -rib_depth, 270); }
+        if      (s>=s0 && s<s1) { t=s-s0; _rib_at(corner_r+t, 0, 270); }
         else if (s>=s1 && s<s2) { ang=270+(s-s1)/arc_len*90; cx=tray_width-corner_r; cy=corner_r; _rib_at(cx+corner_r*cos(ang), cy+corner_r*sin(ang), ang); }
         else if (s>=s2 && s<s3) { t=s-s2; _rib_at(tray_width, corner_r+t, 0); }
         else if (s>=s3 && s<s4) { ang=(s-s3)/arc_len*90; cx=tray_width-corner_r; cy=tray_length-corner_r; _rib_at(cx+corner_r*cos(ang), cy+corner_r*sin(ang), ang); }
         else if (s>=s4 && s<s5) { t=s-s4; _rib_at(tray_width-corner_r-t, tray_length, 90); }
         else if (s>=s5 && s<s6) { ang=90+(s-s5)/arc_len*90; cx=corner_r; cy=tray_length-corner_r; _rib_at(cx+corner_r*cos(ang), cy+corner_r*sin(ang), ang); }
-        else if (s>=s6 && s<s7) { t=s-s6; _rib_at(-rib_depth, tray_length-corner_r-t, 180); }
+        else if (s>=s6 && s<s7) { t=s-s6; _rib_at(0, tray_length-corner_r-t, 180); }
         else                    { ang=180+(s-s7)/arc_len*90; cx=corner_r; cy=corner_r; _rib_at(cx+corner_r*cos(ang), cy+corner_r*sin(ang), ang); }
     }
 }

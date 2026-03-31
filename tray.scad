@@ -5,22 +5,22 @@
 // All dimensions in mm. No sliders.
 
 // --- Outer dimensions ---
-tray_width  = 200;   // X (outer)
-tray_length = 200;   // Y (outer)
-wall_height = 40;    // outer wall height (total, from bottom of tray)
-wall_thick  = 3;     // outer wall thickness (uniform on all sides)
-corner_r    = 8;     // outer corner radius
+tray_width  = 200.0;   // X (outer)
+tray_length = 200.0;   // Y (outer)
+wall_height = 40.0;    // outer wall height (total, from bottom of tray)
+wall_thick  = 3.0;     // outer wall thickness (uniform on all sides)
+corner_r    = 8.0;     // outer corner radius
 
 // --- Gridfinity presets (uncomment to use) ---
 // 1x1=42, 2x2=84, 3x3=126, 4x4=168, 5x5=210, 6x6=252
 // tray_width = 168; tray_length = 168;
 
 // --- Floor ---
-floor_thick = 2;     // floor slab thickness
+floor_thick = 2.0;   // floor slab thickness
 
 // --- Internal walls ---
-int_wall_height = 30;  // height of internal walls above the floor surface
-int_wall_thick  = 2;   // internal wall thickness
+int_wall_height = 30.0;  // height of internal walls above the floor surface
+int_wall_thick  = 2.0;   // internal wall thickness
 
 // --- Partition layout ---
 // col_count   : number of vertical columns
@@ -38,15 +38,15 @@ col_fins   = [false, false, true];
 // --- Fin parameters (for fin columns) ---
 fin_orient   = "width";   // "width" = waves fit across column width (matches demo), "length" = across length
 fin_wave_amp = 3.0;   // sine wave amplitude in mm (3–7 recommended)
-fin_period   = 14;    // sine wave period in mm — same regardless of column size
+fin_period   = 14.0;  // sine wave period in mm — same regardless of column size
 fin_count    = 4;     // number of sine walls placed across the opposite dimension
-fin_height   = 0;     // wall height in mm; 0 = use int_wall_height
-fin_z_offset = 0;     // mm above floor where wave trough starts; 0 = trough touches floor
+fin_height   = 0.0;   // wall height in mm; 0 = use int_wall_height
+fin_z_offset = 0.0;   // mm above floor where wave trough starts; 0 = trough touches floor
 fin_steps    = 32;    // points per sine cycle (resolution); reduce for faster preview
 
 // --- External rib texture ---
-rib_width   = 3.00;  // width of each rib protrusion (mm, 2 decimals)
-rib_depth   = 1.50;  // how far ribs protrude from wall face (mm, 2 decimals)
+rib_width   = 1.50;  // how far each rib protrudes from the wall face (mm); 0 = flush/flat
+rib_spacing = 3.00;  // footprint of each rib along the perimeter (mm)
 rib_gap     = 1.50;  // gap between ribs (mm, 2 decimals)
 rib_taper   = 1.00;  // top-width / bottom-width ratio; clamped internally to [0.05, 0.95] when not 1.0
 
@@ -122,22 +122,23 @@ module outer_shell() {
 // ============================================================
 
 // Single rib as a tapered prism.
-// rib_w  = base width (X), rib_d = depth (Y protrusion), h = full height (Z).
-module single_rib(rib_w, rib_d, h) {
+// rib_sp = footprint along perimeter (X), rib_w = protrusion outward (Y), h = height (Z).
+// y=0 is the wall face; y=rib_w is the outer tip. rib_taper narrows the footprint at top.
+module single_rib(rib_sp, rib_w, h) {
     // rib_taper clamped to [0.05, 0.95] (unless exactly 1.0) to prevent degenerate geometry
     safe_taper = (rib_taper == 1.0) ? 1.0 : max(0.05, min(0.95, rib_taper));
-    top_w  = rib_w * safe_taper;
-    dx     = (rib_w - top_w) / 2;
+    top_sp = rib_sp * safe_taper;
+    dx     = (rib_sp - top_sp) / 2;
     polyhedron(
         points = [
-            [0,       0,     0],  // 0 front-left-bot
-            [rib_w,   0,     0],  // 1 front-right-bot
-            [rib_w,   rib_d, 0],  // 2 back-right-bot
-            [0,       rib_d, 0],  // 3 back-left-bot
-            [dx,          0,     h],  // 4 front-left-top
-            [rib_w - dx,  0,     h],  // 5 front-right-top
-            [rib_w - dx,  rib_d, h],  // 6 back-right-top
-            [dx,          rib_d, h],  // 7 back-left-top
+            [0,       0,     0],      // 0 left-wall-bot
+            [rib_sp,  0,     0],      // 1 right-wall-bot
+            [rib_sp,  rib_w, 0],      // 2 right-tip-bot
+            [0,       rib_w, 0],      // 3 left-tip-bot
+            [dx,          0,     h],  // 4 left-wall-top
+            [rib_sp-dx,   0,     h],  // 5 right-wall-top
+            [rib_sp-dx,   rib_w, h],  // 6 right-tip-top
+            [dx,          rib_w, h],  // 7 left-tip-top
         ],
         faces = [
             [0,1,2,3],
@@ -152,18 +153,22 @@ module single_rib(rib_w, rib_d, h) {
 }
 
 // Place one rib at a given perimeter position.
-// pos_angle: the outward normal angle (degrees, CCW from +X)
-// cx, cy: centre of the corner cylinder (or midpoint of face for flat sides)
-// For flat faces, cx/cy is the point on the outer wall surface directly behind the rib.
+// wx, wy: point on the outer wall surface. After rotation, local +Y = outward normal.
+// Rib base sits at the wall (y=0 local), tip protrudes outward by rib_width.
+// normal_ang: standard math angle of outward normal (0=+X, 90=+Y, 180=-X, 270=-Y)
+// OpenSCAD rotate([0,0,ang]) maps local +Y to world [-sin(ang), cos(ang)].
+// To align local +Y with outward normal [cos(n), sin(n)], solve:
+//   -sin(ang) = cos(n), cos(ang) = sin(n)  =>  ang = n - 90
 module _rib_at(wx, wy, normal_ang) {
+    if (wall_height > 0.1 && rib_width > 0 && rib_spacing > 0.1)
     translate([wx, wy, 0])
-    rotate([0, 0, normal_ang])
-    translate([-rib_width/2, 0, 0])
-        single_rib(rib_width, rib_depth, wall_height);
+    rotate([0, 0, normal_ang - 90])
+    translate([-rib_spacing/2, -0.01, 0])
+        single_rib(rib_spacing, rib_width + 0.01, wall_height);
 }
 
 module external_ribs() {
-    pitch = rib_width + rib_gap;
+    pitch = rib_spacing + rib_gap;
 
     // Total perimeter split into segments:
     // Perimeter = 2*(straight_x + straight_y) + 4*(pi/2*corner_r)
@@ -178,7 +183,7 @@ module external_ribs() {
     offset     = (perimeter - n_total * pitch) / 2; // centre ribs on perimeter
 
     for (k = [0 : n_total - 1]) {
-        s = offset + k * pitch + rib_width/2;  // arc-length position of rib centre
+        s = offset + k * pitch + rib_spacing/2;  // arc-length position of rib centre
 
         // Walk the perimeter CCW starting at front-left corner tangent (x=corner_r, y=0)
         // Segment order: front, front-right corner, right, back-right corner,
@@ -201,9 +206,9 @@ module external_ribs() {
         // s7..end: front-left corner (centre corner_r, corner_r), arcs 180→270
 
         if (s >= s0 && s < s1) {
-            // Front face
+            // Front face (outer surface y=0, outward = -Y = 270°)
             t = s - s0;
-            _rib_at(corner_r + t, -rib_depth, 270);
+            _rib_at(corner_r + t, 0, 270);
         } else if (s >= s1 && s < s2) {
             // Front-right corner
             ang = 270 + (s - s1) / arc_len * 90;
@@ -228,9 +233,9 @@ module external_ribs() {
             cx = corner_r; cy = tray_length - corner_r;
             _rib_at(cx + corner_r*cos(ang), cy + corner_r*sin(ang), ang);
         } else if (s >= s6 && s < s7) {
-            // Left face
+            // Left face (outer surface x=0, outward = -X = 180°)
             t = s - s6;
-            _rib_at(-rib_depth, tray_length - corner_r - t, 180);
+            _rib_at(0, tray_length - corner_r - t, 180);
         } else {
             // Front-left corner
             ang = 180 + (s - s7) / arc_len * 90;
@@ -423,5 +428,5 @@ echo(tray_width=tray_width, tray_length=tray_length,
      col_count=col_count, col_widths=col_widths, col_rows=col_rows, col_fins=col_fins,
      fin_orient=fin_orient, fin_wave_amp=fin_wave_amp, fin_period=fin_period,
      fin_count=fin_count, fin_height=fin_height, fin_z_offset=fin_z_offset, fin_steps=fin_steps,
-     rib_width=rib_width, rib_depth=rib_depth, rib_gap=rib_gap, rib_taper=rib_taper,
+     rib_width=rib_width, rib_spacing=rib_spacing, rib_gap=rib_gap, rib_taper=rib_taper,
      hatch_enable=hatch_enable, hatch_width=hatch_width, hatch_depth=hatch_depth, hatch_gap=hatch_gap);
