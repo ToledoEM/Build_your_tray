@@ -240,9 +240,9 @@ module outer_shell() {
     }
 }
 
-// Foot skirt — hollow ring that hangs below body_z0 by foot_h.
+// Foot skirt — solid tab that hangs below body_z0 by foot_h.
 // When gf_base=true: foot_h = gf_base_h so GF socket cavities are cut into the bottom face.
-// When gf_base=false: foot_h = stack_depth.
+// When gf_base=false: foot_h = stack_depth, solid volume (no bridge).
 // Outer dims fit inside the inner cavity of the lower tray (gap = stack_tolerance/side).
 module foot_skirt() {
     translate([0, 0, body_z0 - foot_h])
@@ -256,12 +256,8 @@ module foot_skirt() {
             translate([foot_offset, foot_offset, foot_h])
                 rounded_box(foot_outer_w, foot_outer_l, 0.01, foot_outer_r);
         }
-        // Hollow interior of foot — only when GF is off (hollow ring for stacking only).
         // When GF is on: keep as solid slab so GF cavities have material to cut into.
-        if (!gf_base)
-            translate([foot_offset + foot_thick, foot_offset + foot_thick, -0.01])
-                rounded_box(foot_outer_w - 2*foot_thick, foot_outer_l - 2*foot_thick,
-                            foot_h + 0.02, max(0.5, foot_inner_r));
+        // When GF is off: solid foot — no hollow, no bridge.
         // GF socket cavities cut into the bottom face of the foot
         if (gf_base) {
             for (xi = [0:gf_cells_x-1])
@@ -303,10 +299,12 @@ module foot_entry_chamfer() {
                 translate([foot_offset, foot_offset, foot_chamfer])
                     rounded_box(foot_outer_w, foot_outer_l, 0.01, foot_outer_r);
             }
-            // Keep only the outer chamfer bevel strip — don't fill foot interior
-            translate([foot_offset + foot_thick, foot_offset + foot_thick, -0.01])
-                rounded_box(foot_outer_w - 2*foot_thick, foot_outer_l - 2*foot_thick,
-                            foot_chamfer + 0.02, max(0.5, foot_inner_r));
+            // When GF is on: keep only the outer chamfer bevel strip (GF solid needs full base).
+            // When GF is off: foot is solid — no interior to preserve, subtract nothing.
+            if (gf_base)
+                translate([foot_offset + foot_thick, foot_offset + foot_thick, -0.01])
+                    rounded_box(foot_outer_w - 2*foot_thick, foot_outer_l - 2*foot_thick,
+                                foot_chamfer + 0.02, max(0.5, foot_inner_r));
         }
     }
 }
