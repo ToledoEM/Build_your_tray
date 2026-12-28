@@ -1,0 +1,4 @@
+/* Keep parameter names in tables on one line */
+.md-typeset td:first-child code {
+  white-space: nowrap;
+}

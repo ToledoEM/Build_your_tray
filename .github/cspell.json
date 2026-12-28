@@ -1,0 +1,22 @@
+{
+  "version": "0.2",
+  "language": "en-GB",
+  "globRoot": "..",
+  "files": [
+    "docs/**/*.md"
+  ],
+  "ignorePaths": [
+    "docs/assets/**",
+    "docs/overrides/**"
+  ],
+  "ignoreRegExpList": [
+    "/^\\s*```[\\s\\S]*?^\\s*```/gm",
+    "/`[^`\\n]+`/g",
+    "/<[^>]+>/g"
+  ],
+  "words": [
+    "Gridfinity",
+    "Printables",
+    "Thingiverse"
+  ]
+}

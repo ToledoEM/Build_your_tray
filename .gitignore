@@ -23,3 +23,8 @@ _dev/
 
 # CAD
 *.step
+
+# Docs site build output
+site/
+.venv/
+.cache/

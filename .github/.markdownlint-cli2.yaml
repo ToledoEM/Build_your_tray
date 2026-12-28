@@ -1,0 +1,8 @@
+config:
+  default: true
+  MD013: false # line length: prose paragraphs are one line each
+  MD046: false # code block style: tabs and admonitions need indented content
+globs:
+  - "docs/**/*.md"
+ignores:
+  - "docs/overrides/**"
